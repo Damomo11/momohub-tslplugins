@@ -6,7 +6,7 @@ Add `Damomo11/momohub-plugins` in the plugin sources tab, then install a plugin 
 
 ## TSL Atlas
 
-Find nearby structures and biomes, bookmark locations, and follow a route of up to ten stops. Biome locations represent 64-block grid cells.
+Find nearby structures and biomes, bookmark locations, and follow custom routes with 1–256 stops. Biome locations represent 64-block grid cells.
 
 [TSL map data](https://map.zenoxs.cn/api/v1/ext/tsldatapack/manifest.json) · December 19, 2026
 

@@ -79,5 +79,13 @@ with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED, compresslevel=7) as out:
     out.writestr("plugin.json",json.dumps(meta,ensure_ascii=False,separators=(",",":")))
 entry = {k:meta[k] for k in ("id","name","version")}
 entry.update(sha256=hashlib.sha256(dest.read_bytes()).hexdigest(),bytes=dest.stat().st_size)
-(root/"catalog.json").write_text(json.dumps([entry],ensure_ascii=False,indent=2)+"\n", encoding="utf-8")
+catalog = root / "catalog.json"
+entries = json.loads(catalog.read_text(encoding="utf-8")) if catalog.exists() else []
+for i, item in enumerate(entries):
+    if item["id"] == entry["id"]:
+        entries[i] = entry
+        break
+else:
+    entries.append(entry)
+catalog.write_text(json.dumps(entries,ensure_ascii=False,indent=2)+"\n", encoding="utf-8")
 print(entry)

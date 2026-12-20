@@ -9,9 +9,9 @@
   {
     "id": "quick-portal-cleanup",
     "name": "快捷苦力怕切门",
-    "version": "1.1.0",
-    "sha256": "1404faa305a0128d847c168a142dd5262c322fe4bd5df12050ccd4c6dbb39577",
-    "bytes": 77449,
+    "version": "1.1.1",
+    "sha256": "7f36f0a77a9a412add3dc8b36e19f10c17216e46d0dcfadb50bea0bd1b720d85",
+    "bytes": 77786,
     "minHub": "0.2.5",
     "format": "fabric"
   }

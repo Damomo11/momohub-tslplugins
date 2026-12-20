@@ -10,7 +10,7 @@ public final class AddonClient implements ClientModInitializer {
     public static final String ID="quick-portal-cleanup";
 
     @Override public void onInitializeClient() {
-        PluginExtension.register(ID,new PluginExtension("1.1.0",List.of(
+        PluginExtension.register(ID,new PluginExtension("1.1.1",List.of(
             Setting.toggle("instant","纱幕·阴",false),
             Setting.number("range","挖掘范围","格",10,640,10,45)
         ),List.of(

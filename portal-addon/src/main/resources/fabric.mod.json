@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "momohub_plugin_quick_portal_cleanup",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "name": "Quick Creeper Portal Cleanup",
   "environment": "client",
   "authors": ["Damomo1"],

@@ -57,9 +57,10 @@ public final class PortalCleanup {
     public static void configure() {
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("momohub","portal_selection"),(graphics,delta)->{
             var client=Minecraft.getInstance();
-            if(world!=client.level || selected.isEmpty() || !playing(client)) return;
+            if(world!=client.level || !playing(client)) return;
             if(!enabled()) return;
-            if(brush!=null) brushAt(aimed(client));
+            if(captured) brushAt(aimed(client));
+            if(selected.isEmpty()) return;
             var visible=new ArrayList<BlockPos>();
             for(BlockPos pos:selected.keySet())
                 if(loaded(world,pos) && obsidian(world,pos)) visible.add(pos);
@@ -76,17 +77,16 @@ public final class PortalCleanup {
         }
         if(!enabled() || !playing(client)) return false;
         syncContext(client,true);
-        BlockPos pos=aimed(client);
-        if(pos==null) return false;
         stopMining(client);
         captured=true;
-        brush=selected.containsKey(pos)?Brush.REMOVE:Brush.ADD;
-        brushAt(pos);
+        brush=null;
+        brushAt(aimed(client));
         return true;
     }
 
     private static void brushAt(BlockPos pos) {
         if(pos==null) return;
+        if(brush==null) brush=selected.containsKey(pos)?Brush.REMOVE:Brush.ADD;
         if(brush==Brush.REMOVE) selected.remove(pos);
         else if(brush==Brush.ADD && selected.size()<MAX_SELECTION) selected.computeIfAbsent(pos,p->new Target());
     }
@@ -97,7 +97,12 @@ public final class PortalCleanup {
     }
 
     private static BlockPos aimed(Minecraft client) {
-        var result=client.player.pick(SELECTION_RANGE,1.0F,false);
+        BlockPos hit=obsidianHit(client,client.hitResult);
+        if(hit!=null) return hit;
+        return obsidianHit(client,client.player.pick(SELECTION_RANGE,1.0F,false));
+    }
+
+    private static BlockPos obsidianHit(Minecraft client,HitResult result) {
         if(result instanceof BlockHitResult hit && hit.getType()==HitResult.Type.BLOCK) {
             BlockPos pos=hit.getBlockPos();
             if(loaded(client.level,pos) && obsidian(client.level,pos)) return pos.immutable();
@@ -119,7 +124,7 @@ public final class PortalCleanup {
     public static void tick(Minecraft client) {
         boolean enabled=enabled();
         syncContext(client,enabled);
-        if(world==null || !enabled || selected.isEmpty()) {
+        if(world==null || !enabled) {
             stopMining(client);
             report(client,null);
             return;
@@ -144,6 +149,11 @@ public final class PortalCleanup {
         int range=host.option(AddonClient.ID,"range",45);
         if(captured) {
             brushAt(aimed(client));
+            report(client,null);
+            return;
+        }
+        if(selected.isEmpty()) {
+            stopMining(client);
             report(client,null);
             return;
         }

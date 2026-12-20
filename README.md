@@ -2,7 +2,7 @@
 
 Optional server plugins for [MomoHub](https://github.com/Damomo11/momohub) 0.2.0 or later.
 
-Add `Damomo11/momohub-plugins` in the plugin sources tab, then install a plugin from Discover while connected to its server.
+Add `Damomo11/momohub-tslplugins` in the plugin sources tab, then install a plugin from Discover while connected to its server.
 
 ## TSL Atlas
 

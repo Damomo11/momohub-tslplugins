@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.quickportal.mixin",
+  "plugin": "dev.quickportal.AddonMixinPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "injectors": {"defaultRequire":1}
+}

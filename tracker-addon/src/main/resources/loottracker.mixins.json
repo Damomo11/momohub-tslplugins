@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.loottracker.mixin",
+  "plugin": "dev.loottracker.AddonMixinPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "injectors": {"defaultRequire":1}
+}

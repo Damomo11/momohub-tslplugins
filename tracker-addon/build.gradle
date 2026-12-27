@@ -1,0 +1,130 @@
+import java.security.MessageDigest
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.18.4'
+}
+
+version = '1.0.0'
+def hostJar = file(providers.gradleProperty('momoHubJar').getOrElse('../../build/libs/momohub-0.3.10-mc1.21.11-26.3.jar'))
+if(!hostJar.isFile()) throw new GradleException('Set -PmomoHubJar to the MomoHub 0.3.10 jar')
+
+def platforms = [
+    legacy: ['1.21.11','0.141.4+1.21.11'],
+    v262: ['26.2','0.161.0+26.2'],
+    v263: ['26.3','0.169.4+26.3']
+]
+
+allprojects {
+    repositories {
+        maven { url = 'https://maven.fabricmc.net/' }
+        mavenCentral()
+    }
+}
+
+dependencies {
+    minecraft 'com.mojang:minecraft:26.1.2'
+    implementation 'net.fabricmc:fabric-loader:0.19.5'
+    implementation 'net.fabricmc.fabric-api:fabric-api:0.152.1+26.1.2'
+    compileOnly files(hostJar)
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+compileJava.options.encoding = 'UTF-8'
+compileJava.options.release = 21
+configurations.compileClasspath.attributes.attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 25)
+jar.archiveFileName = 'loot-tracker.jar'
+
+subprojects { variant ->
+    def suffix=variant.name
+    def legacy=suffix=='legacy'
+    def (game,api)=platforms[suffix]
+    apply plugin: legacy ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
+    dependencies {
+        minecraft "com.mojang:minecraft:${game}"
+        if(legacy) mappings loom.officialMojangMappings()
+        add(legacy?'modImplementation':'implementation','net.fabricmc:fabric-loader:0.19.5')
+        add(legacy?'modImplementation':'implementation',"net.fabricmc.fabric-api:fabric-api:${api}")
+        compileOnly files(hostJar)
+    }
+    java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+    def sources=tasks.register('platformSources',Sync) {
+        inputs.file(rootProject.file('build.gradle'))
+        into layout.buildDirectory.dir('generated/platform')
+        from(rootProject.file('src/main/java')) {
+            include 'dev/loottracker/**'
+            exclude '**/AddonAdapter.java','**/AddonMixinPlugin.java','**/Profile.java'
+            filteringCharset='UTF-8'
+            filter { String line ->
+                String s=line.replace('dev.loottracker.mixin.',"dev.loottracker.mixin.${suffix}.")
+                    .replace('package dev.loottracker.mixin;',"package dev.loottracker.mixin.${suffix};")
+                    .replace('import dev.loottracker.AddonClient;', "import dev.loottracker.${suffix}.AddonClient;")
+                    .replace('import dev.loottracker.Servux;', "import dev.loottracker.${suffix}.Servux;")
+                    .replace('package dev.loottracker;', "package dev.loottracker.${suffix}; import dev.loottracker.Profile;")
+                    .replace('dev.momohub.store.runtime.', "dev.momohub.${suffix}.store.runtime.")
+                if(legacy) {
+                    if(s.contains('// modern-ime')) return null
+                    if(s.contains('var sampler=')) return null
+                    s=s.replace('ClientCommands.literal','ClientCommandManager.literal').replace('GuiGraphicsExtractor','GuiGraphics').replace('void extractRenderState(', 'void render(')
+                       .replace('void extractBackground(', 'void renderBackground(')
+                       .replace('extractBlurredBackground','renderBlurredBackground')
+                       .replace('g.item(', 'g.renderItem(').replace('g.text(font,','g.drawString(font,')
+                       .replace('g.blit(texture.getTextureView(),sampler,','g.blit(ID,')
+                       .replace('new DynamicTexture(label,w,h,true);',
+                           'new DynamicTexture(label,w,h,true) { { sampler=RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR); } };')
+                } else s=s.replace('client.screen','client.gui.screen()').replace('client.setScreen(','client.gui.setScreen(')
+                    .replace('renderer.getMainCamera()', 'renderer.mainCamera()')
+                    .replace('client.options.hideGui','client.gui.hud.isHidden()')
+                if(suffix=='v263') s=s.replace('com.mojang.blaze3d.textures.FilterMode','com.mojang.renderpearl.api.textures.FilterMode')
+                return s
+            }
+        }
+    }
+    sourceSets.main.java.srcDir(sources)
+    dependencies { compileOnly files(rootProject.sourceSets.main.output.classesDirs) }
+    compileJava.dependsOn rootProject.tasks.compileJava
+    compileJava.options.encoding = 'UTF-8'
+    compileJava.options.release = legacy?21:25
+    def artifact=tasks.named(legacy?'remapJar':'jar')
+    rootProject.tasks.jar.configure {
+        dependsOn artifact
+        from({zipTree(artifact.get().archiveFile.get().asFile)}) {
+            include "dev/loottracker/${suffix}/**/*.class","dev/loottracker/mixin/${suffix}/*.class"
+        }
+    }
+}
+
+
+dependencies {
+    testImplementation files(hostJar)
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
+}
+configurations.testRuntimeClasspath {
+    exclude group: 'net.fabricmc', module: 'dev-launch-injector'
+    exclude group: 'net.fabricmc', module: 'fabric-log4j-util'
+}
+test { useJUnitPlatform() }
+jar {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+tasks.register('catalog') {
+    dependsOn tasks.jar
+    doLast {
+        def dest = file('../loot-tracker.jar')
+        Files.copy(tasks.jar.archiveFile.get().asFile.toPath(), dest.toPath(),
+            StandardCopyOption.REPLACE_EXISTING)
+        def path = file('../catalog.json')
+        def entries = new groovy.json.JsonSlurper().parse(path, 'UTF-8')
+        entries.removeAll { it.id == 'loot-tracker' }
+        entries.add([id:'loot-tracker',name:'容器寻物', version:project.version,
+            sha256:MessageDigest.getInstance('SHA-256').digest(dest.bytes).encodeHex().toString(),
+            bytes:dest.length(),minHub:'0.3.10',format:'fabric'])
+        def out = new groovy.json.JsonGenerator.Options().disableUnicodeEscaping().build()
+        path.setText('[\n' + entries.collect { e ->
+            '  {\n' + e.collect { k,v -> '    "' + k + '": ' + out.toJson(v) }.join(',\n') + '\n  }'
+        }.join(',\n') + '\n]\n','UTF-8')
+    }
+}

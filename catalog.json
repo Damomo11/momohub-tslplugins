@@ -14,5 +14,14 @@
     "bytes": 77786,
     "minHub": "0.2.5",
     "format": "fabric"
+  },
+  {
+    "id": "loot-tracker",
+    "name": "容器寻物",
+    "version": "1.0.0",
+    "sha256": "20afd8f36ba7d005185cb3dd339560e088a47a04d13fe2702071b760bfeddc04",
+    "bytes": 158127,
+    "minHub": "0.3.10",
+    "format": "fabric"
   }
 ]
